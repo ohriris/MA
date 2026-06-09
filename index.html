@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI & Digital Maturity Assessment</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --primary-light: #2a5298;
+    --accent: #0ea5e9;
+    --accent2: #7c3aed;
+    --success: #059669;
+    --warn: #d97706;
+    --found: #dc2626;
+    --dev: #d97706;
+    --mat: #0ea5e9;
+    --pio: #7c3aed;
+    --bg: #f0f4f8;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --muted: #64748b;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 60%, var(--accent) 100%);
+    color: white; padding: 24px 32px; display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(30,58,95,0.25);
+  }
+  .app-header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px; }
+  .app-header p { font-size: 0.85rem; opacity: 0.8; margin-top: 2px; }
+  .header-badge { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 20px; padding: 6px 14px; font-size: 0.8rem; backdrop-filter: blur(4px); }
+
+  /* PROGRESS */
+  .progress-bar {
+    background: white; padding: 20px 32px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 0; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  }
+  .step-item { display: flex; align-items: center; flex: 1; }
+  .step-item:last-child { flex: 0; }
+  .step-circle {
+    width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.85rem; border: 2px solid var(--border); background: white;
+    color: var(--muted); transition: all 0.3s; flex-shrink: 0; position: relative; z-index: 1;
+  }
+  .step-circle.active { background: var(--primary-light); border-color: var(--primary-light); color: white; box-shadow: 0 0 0 4px rgba(42,82,152,0.15); }
+  .step-circle.done { background: var(--success); border-color: var(--success); color: white; }
+  .step-label { font-size: 0.75rem; color: var(--muted); margin-top: 4px; font-weight: 500; white-space: nowrap; }
+  .step-label.active { color: var(--primary-light); font-weight: 700; }
+  .step-connector { flex: 1; height: 2px; background: var(--border); margin: 0 8px; transition: all 0.3s; }
+  .step-connector.done { background: var(--success); }
+  .step-text { display: flex; flex-direction: column; align-items: center; }
+
+  /* MAIN CONTENT */
+  .main { max-width: 960px; margin: 0 auto; padding: 32px 24px; }
+  .section-header { margin-bottom: 28px; }
+  .section-header h2 { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+  .section-header p { color: var(--muted); margin-top: 6px; font-size: 0.95rem; }
+  .section-badge {
+    display: inline-block; background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+    margin-bottom: 10px; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+
+  /* DIMENSION CARD */
+  .dim-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    margin-bottom: 16px; overflow: hidden; transition: box-shadow 0.2s;
+  }
+  .dim-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+  .dim-header {
+    padding: 16px 20px; display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; user-select: none;
+  }
+  .dim-title { font-weight: 600; font-size: 0.95rem; color: var(--text); }
+  .dim-weight { font-size: 0.78rem; color: var(--muted); background: var(--bg); padding: 2px 8px; border-radius: 10px; }
+  .dim-score-preview { font-size: 0.8rem; font-weight: 600; padding: 3px 10px; border-radius: 10px; }
+  .toggle-icon { color: var(--muted); font-size: 1.2rem; transition: transform 0.2s; }
+  .toggle-icon.open { transform: rotate(180deg); }
+  .dim-body { padding: 0 20px 20px; border-top: 1px solid var(--bg); }
+
+  /* MATURITY SELECTOR */
+  .maturity-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+  .mat-option { position: relative; }
+  .mat-option input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+  .mat-label {
+    display: block; border: 2px solid var(--border); border-radius: 10px; padding: 12px 10px;
+    cursor: pointer; text-align: center; transition: all 0.2s; background: white;
+  }
+  .mat-label .mat-level { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .mat-label .mat-score { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .mat-label .mat-desc { font-size: 0.72rem; color: var(--muted); margin-top: 8px; text-align: left; line-height: 1.4; }
+
+  .mat-option.foundational input:checked + .mat-label { border-color: var(--found); background: #fef2f2; }
+  .mat-option.developing input:checked + .mat-label { border-color: var(--dev); background: #fffbeb; }
+  .mat-option.maturing input:checked + .mat-label { border-color: var(--mat); background: #f0f9ff; }
+  .mat-option.pioneering input:checked + .mat-label { border-color: var(--pio); background: #f5f3ff; }
+
+  .mat-option.foundational .mat-level { color: var(--found); }
+  .mat-option.developing .mat-level { color: var(--dev); }
+  .mat-option.maturing .mat-level { color: var(--mat); }
+  .mat-option.pioneering .mat-level { color: var(--pio); }
+
+  .mat-label:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+  /* USE CASE TABLE */
+  .use-case-grid { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .uc-header-row { display: grid; grid-template-columns: 2fr repeat(5, 1fr); background: var(--primary); color: white; padding: 12px 16px; font-size: 0.8rem; font-weight: 600; gap: 4px; }
+  .uc-row { display: grid; grid-template-columns: 2fr repeat(5, 1fr); padding: 10px 16px; border-bottom: 1px solid var(--border); gap: 4px; align-items: center; transition: background 0.15s; }
+  .uc-row:last-child { border-bottom: none; }
+  .uc-row:hover { background: var(--bg); }
+  .uc-name { font-size: 0.85rem; font-weight: 500; }
+  .uc-status-cell { display: flex; justify-content: center; }
+  .uc-radio-wrap { position: relative; }
+  .uc-radio-wrap input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .uc-dot {
+    width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: all 0.15s; background: white; font-size: 0.7rem;
+  }
+  .uc-dot:hover { transform: scale(1.15); }
+  .col-ns input:checked + .uc-dot { border-color: #94a3b8; background: #94a3b8; color: white; }
+  .col-pilot input:checked + .uc-dot { border-color: var(--found); background: var(--found); color: white; }
+  .col-prod input:checked + .uc-dot { border-color: var(--dev); background: var(--dev); color: white; }
+  .col-scaled input:checked + .uc-dot { border-color: var(--mat); background: var(--mat); color: white; }
+  .col-opt input:checked + .uc-dot { border-color: var(--pio); background: var(--pio); color: white; }
+  .uc-legend { display: flex; gap: 16px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--bg); flex-wrap: wrap; }
+  .uc-legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--muted); }
+  .uc-legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+
+  /* NAVIGATION BUTTONS */
+  .nav-row { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .btn { padding: 12px 28px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+  .btn-primary { background: linear-gradient(135deg, var(--primary-light), var(--accent)); color: white; }
+  .btn-primary:hover { box-shadow: 0 4px 15px rgba(42,82,152,0.4); transform: translateY(-1px); }
+  .btn-secondary { background: white; border: 2px solid var(--border); color: var(--muted); }
+  .btn-secondary:hover { border-color: var(--primary-light); color: var(--primary-light); }
+  .btn-results { background: linear-gradient(135deg, var(--accent2), #9333ea); color: white; padding: 14px 36px; font-size: 1rem; }
+  .btn-results:hover { box-shadow: 0 4px 20px rgba(124,58,237,0.4); transform: translateY(-1px); }
+  .completion-hint { font-size: 0.82rem; color: var(--muted); }
+  .completion-hint span { color: var(--success); font-weight: 600; }
+
+  /* RESULTS PAGE */
+  .results-page { animation: fadeIn 0.5s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  .score-hero { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 50%, var(--accent) 100%); border-radius: var(--radius); padding: 36px; color: white; text-align: center; margin-bottom: 24px; }
+  .score-hero .big-score { font-size: 4.5rem; font-weight: 800; line-height: 1; }
+  .score-hero .big-label { font-size: 1.4rem; font-weight: 600; margin-top: 8px; opacity: 0.95; }
+  .score-hero .big-sub { font-size: 0.9rem; opacity: 0.7; margin-top: 6px; }
+  .score-hero-grid { display: grid; grid-template-columns: 1fr 1px 1fr 1px 1fr; gap: 0; margin-top: 28px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.2); }
+  .score-hero-item { text-align: center; padding: 0 16px; }
+  .score-hero-divider { background: rgba(255,255,255,0.2); }
+  .score-hero-item .sh-val { font-size: 2rem; font-weight: 700; }
+  .score-hero-item .sh-label { font-size: 0.78rem; opacity: 0.75; margin-top: 4px; }
+  .score-hero-item .sh-mat { font-size: 0.82rem; font-weight: 600; opacity: 0.9; margin-top: 2px; }
+
+  .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  .result-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+  .result-card h3 { font-size: 1rem; font-weight: 700; color: var(--primary); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .result-card h3 .card-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; }
+
+  /* DIM BAR */
+  .dim-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .dim-bar-label { font-size: 0.78rem; color: var(--muted); width: 160px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dim-bar-track { flex: 1; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .dim-bar-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+  .dim-bar-val { font-size: 0.78rem; font-weight: 600; width: 36px; text-align: right; flex-shrink: 0; }
+
+  /* MATURITY TAG */
+  .mat-tag { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .mat-tag.foundational { background: #fef2f2; color: var(--found); }
+  .mat-tag.developing { background: #fffbeb; color: var(--dev); }
+  .mat-tag.maturing { background: #f0f9ff; color: var(--mat); }
+  .mat-tag.pioneering { background: #f5f3ff; color: var(--pio); }
+  .mat-tag.transitional { background: #ecfdf5; color: var(--success); }
+
+  /* USE CASE RESULTS */
+  .uc-result-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--bg); font-size: 0.82rem; }
+  .uc-result-row:last-child { border-bottom: none; }
+  .uc-result-status { padding: 2px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; }
+  .st-not-started { background: #f1f5f9; color: #64748b; }
+  .st-pilot { background: #fef2f2; color: var(--found); }
+  .st-production { background: #fffbeb; color: var(--dev); }
+  .st-scaled { background: #f0f9ff; color: var(--mat); }
+  .st-optimized { background: #f5f3ff; color: var(--pio); }
+
+  /* CHART */
+  .chart-wrap { position: relative; height: 300px; }
+  .radar-card { grid-column: 1 / -1; }
+
+  /* RESTART */
+  .restart-bar { text-align: center; margin-top: 16px; }
+  .btn-restart { background: white; border: 2px solid var(--border); color: var(--muted); font-size: 0.85rem; padding: 10px 24px; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+  .btn-restart:hover { border-color: var(--primary-light); color: var(--primary-light); }
+
+  /* SECTION TABS */
+  .section-tab { display: none; }
+  .section-tab.active { display: block; animation: fadeIn 0.3s ease; }
+
+  /* TOOLTIP */
+  .info-tip { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: var(--border); color: var(--muted); font-size: 0.65rem; font-weight: 700; text-align: center; line-height: 16px; cursor: help; margin-left: 4px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 700px) {
+    .maturity-selector { grid-template-columns: 1fr 1fr; }
+    .results-grid { grid-template-columns: 1fr; }
+    .score-hero-grid { grid-template-columns: 1fr 1px 1fr; }
+    .score-hero-grid .score-hero-item:last-child { display: none; }
+    .uc-header-row, .uc-row { grid-template-columns: 1.5fr repeat(5, 1fr); }
+    .progress-bar { padding: 12px 16px; gap: 0; }
+    .main { padding: 16px 12px; }
+  }
+
+  .progress-hint { font-size: 0.78rem; color: var(--muted); text-align: center; padding: 10px; background: linear-gradient(90deg, transparent, #e0f2fe, transparent); border-radius: 6px; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div>
+    <h1>AI &amp; Digital Maturity Assessment</h1>
+    <p>Measure your organization's current digital and AI capabilities</p>
+  </div>
+  <div class="header-badge">Enterprise Edition</div>
+</div>
+
+<!-- Progress Bar -->
+<div class="progress-bar">
+  <div class="step-item">
+    <div style="display:flex;flex-direction:column;align-items:center;">
+      <div class="step-circle active" id="sc1">1</div>
+      <div class="step-label active" id="sl1">Digital Foundation</div>
+    </div>
+  </div>
+  <div class="step-connector" id="conn1"></div>
+  <div class="step-item">
+    <div style="display:flex;flex-direction:column;align-items:center;">
+      <div class="step-circle" id="sc2">2</div>
+      <div class="step-label" id="sl2">AI Enablement</div>
+    </div>
+  </div>
+  <div class="step-connector" id="conn2"></div>
+  <div class="step-item">
+    <div style="display:flex;flex-direction:column;align-items:center;">
+      <div class="step-circle" id="sc3">3</div>
+      <div class="step-label" id="sl3">Use Case Matrix</div>
+    </div>
+  </div>
+  <div class="step-connector" id="conn3"></div>
+  <div class="step-item">
+    <div style="display:flex;flex-direction:column;align-items:center;">
+      <div class="step-circle" id="sc4">4</div>
+      <div class="step-label" id="sl4">Results</div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ======== STEP 1: DIGITAL FOUNDATION ======== -->
+<div class="section-tab active" id="step1">
+  <div class="section-header">
+    <div class="section-badge">Step 1 of 3</div>
+    <h2>Digital Foundation</h2>
+    <p>Rate each sub-dimension based on your organization's current state. Select the maturity level that best describes where you are today.</p>
+  </div>
+  <div class="progress-hint">💡 Click any card to expand and see detailed criteria for each level</div>
+  <div id="digital-dims"></div>
+  <div class="nav-row">
+    <div class="completion-hint" id="dig-progress">0 / 10 rated</div>
+    <button class="btn btn-primary" onclick="goToStep(2)">Next: AI Enablement →</button>
+  </div>
+</div>
+
+<!-- ======== STEP 2: AI ENABLEMENT ======== -->
+<div class="section-tab" id="step2">
+  <div class="section-header">
+    <div class="section-badge" style="background: linear-gradient(135deg, #7c3aed, #9333ea);">Step 2 of 3</div>
+    <h2>AI Enablement &amp; Governance</h2>
+    <p>Assess your organization's AI maturity across strategy, data, governance, workforce, and operating model dimensions.</p>
+  </div>
+  <div class="progress-hint">💡 Scores are weighted — AI Data &amp; Knowledge Readiness carries the highest weight (20%)</div>
+  <div id="ai-dims"></div>
+  <div class="nav-row">
+    <button class="btn btn-secondary" onclick="goToStep(1)">← Back</button>
+    <div class="completion-hint" id="ai-progress">0 / 8 rated</div>
+    <button class="btn btn-primary" onclick="goToStep(3)">Next: Use Case Matrix →</button>
+  </div>
+</div>
+
+<!-- ======== STEP 3: USE CASE MATRIX ======== -->
+<div class="section-tab" id="step3">
+  <div class="section-header">
+    <div class="section-badge" style="background: linear-gradient(135deg, #0ea5e9, #06b6d4);">Step 3 of 3</div>
+    <h2>AI Use Case Matrix</h2>
+    <p>Indicate the current deployment status of each AI use case in your organization. This contributes 30% to your overall AI maturity score.</p>
+  </div>
+  <div class="use-case-grid">
+    <div class="uc-header-row">
+      <div>Use Case</div>
+      <div style="text-align:center;">Not Started</div>
+      <div style="text-align:center;">Pilot</div>
+      <div style="text-align:center;">Production</div>
+      <div style="text-align:center;">Scaled</div>
+      <div style="text-align:center;">Optimized</div>
+    </div>
+    <div id="use-case-rows"></div>
+    <div class="uc-legend">
+      <div class="uc-legend-item"><div class="uc-legend-dot" style="background:#94a3b8;"></div> Not Started (0)</div>
+      <div class="uc-legend-item"><div class="uc-legend-dot" style="background:var(--found);"></div> Pilot (1pt)</div>
+      <div class="uc-legend-item"><div class="uc-legend-dot" style="background:var(--dev);"></div> Production (2pts)</div>
+      <div class="uc-legend-item"><div class="uc-legend-dot" style="background:var(--mat);"></div> Scaled (3pts)</div>
+      <div class="uc-legend-item"><div class="uc-legend-dot" style="background:var(--pio);"></div> Optimized (4pts)</div>
+    </div>
+  </div>
+  <div class="nav-row">
+    <button class="btn btn-secondary" onclick="goToStep(2)">← Back</button>
+    <div class="completion-hint" id="uc-progress">0 / 16 rated</div>
+    <button class="btn btn-results" onclick="showResults()">View My Results ✦</button>
+  </div>
+</div>
+
+<!-- ======== STEP 4: RESULTS ======== -->
+<div class="section-tab results-page" id="step4">
+  <div id="results-content"></div>
+  <div class="restart-bar">
+    <button class="btn-restart" onclick="restartAssessment()">↺ Start New Assessment</button>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ===================== DATA =====================
+
+const DIGITAL_DIMS = [
+  {
+    id: 'leadership', name: 'Leadership Commitments', weight: 0.12,
+    levels: {
+      foundational: 'Organization acknowledges digitization but lacks a formal strategy. Leaders reactively communicate digital initiatives. Limited grasp of digital trends. No dedicated budget or funding strategy.',
+      developing: 'Digitization roadmap exists with some fragmented projects. Communication is directive, focusing on tasks. Awareness of emerging digital technologies is present. Budgets allocated for specific digital projects with short-term ROI focus.',
+      maturing: 'Well-defined digital roadmap with cross-functional projects. Leaders actively engage stakeholders and regularly communicate progress. Emerging technologies incorporated into strategy. Long-term investment horizon with dedicated digital transformation budget.',
+      pioneering: 'Robust digital strategy roadmap aligned with business objectives and adaptable to emerging technologies. Integrated strategy communication emphasizing the "why." Strategic partnerships, external funding, and ecosystem collaborations.'
+    }
+  },
+  {
+    id: 'culture', name: 'Culture', weight: 0.08,
+    levels: {
+      foundational: 'Lack of digital initiative coordination. Limited employee digital fluency. Hierarchical structures hindering collaboration and resistance to changes.',
+      developing: 'Siloed experiments in select product teams. Increasing awareness of digital transformation significance. Openness to exploring new digital tools and approaches.',
+      maturing: 'Highly coordinated, cross-functional digital initiatives. Active engagement in digital projects. Recognition and reward systems that value digital innovation.',
+      pioneering: 'Digital-first mindset emphasizing customer-centricity. Encouragement of experimentation, risk-taking, and learning from failures. Proactive anticipation of industry trends and collaboration with external partners.'
+    }
+  },
+  {
+    id: 'structure', name: 'Structure', weight: 0.08,
+    levels: {
+      foundational: 'Hierarchical and siloed organizational structure. Limited cross-functional collaboration. No centralized oversight. No defined GCC or offshore capability model.',
+      developing: 'Pockets of effective cross-functional collaboration. Digital capabilities managed within functional silos. Limited sharing of resources and best practices. GCCs primarily used for execution support.',
+      maturing: 'Strong cross-functional collaboration and external partnerships. Centralized coordination of digital initiatives. Shared resources, tools, and knowledge. GCCs support scalable delivery and capability building.',
+      pioneering: 'Networked teams and ecosystems collaborating internally and externally. Holistic organizational structure integrating digital capabilities. GCCs act as innovation hubs driving analytics, automation, and enterprise digital capabilities.'
+    }
+  },
+  {
+    id: 'talent', name: 'Talent', weight: 0.12,
+    levels: {
+      foundational: 'Skill assessments occur sporadically. Formal processes for identifying skill gaps are limited. Training initiatives are reactive and lack strategic alignment. Limited tracking of training effectiveness.',
+      developing: 'Formalized skill assessment processes. Skill gaps identified based on job requirements. Training needs documented and aligned with organizational goals. Basic tracking of training completion.',
+      maturing: 'Regular skill assessments using standardized tools. Analyzed skill gaps prioritize training needs. Structured, tailored training programs. Monitoring training outcomes with continuous improvement feedback.',
+      pioneering: 'Integrated skill gap assessment with strategic workforce planning. Forecasting future skill needs. Proactively developing critical skills. Collaborating with external partners and educational institutions.'
+    }
+  },
+  {
+    id: 'platforms', name: 'Digital Capability & Platforms', weight: 0.12,
+    levels: {
+      foundational: 'Digital capabilities limited and inconsistently applied. Basic tools in place but not fully integrated. Uses email, basic webinars, and simple websites. Medical systems remain fragmented or manual.',
+      developing: 'Early digital initiatives are fragmented and departmental. Emerging within selected business functions. Advanced webinar platforms, virtual advisory boards, and digital content management in use.',
+      maturing: 'Established core digital capabilities integrated across functions. Leveraging virtual engagement platforms, advanced analytics, and integrated medical information databases. Integrated medical platforms supporting workflows.',
+      pioneering: 'Agile and adaptive digital capabilities responding to market changes. AI-enabled scientific and medical ecosystems. Collaborates with tech partners. Use of advanced technologies for real-world evidence generation.'
+    }
+  },
+  {
+    id: 'hcp', name: 'HCP Journey & Engagement', weight: 0.10,
+    levels: {
+      foundational: 'HCP engagement processes are fragmented with limited visibility. Independent applications address individual needs. Content not optimized — one-size-fits-all approach. Contact center with basic capabilities only.',
+      developing: 'Partial visibility across engagement channels. Small parts of the journey are digitally structured. Content strategy somewhat aligned with business goals. Contact center provides multi-channel support with basic analytics.',
+      maturing: 'Customer interactions coordinated across major engagement channels. Seamless connectivity across systems. Data and insights used to personalize content. Contact center uses advanced analytics and CRM integration.',
+      pioneering: 'Unified and orchestrated customer journeys with 360-degree customer view. Fully orchestrated digital customer journey. Highly personalized omnichannel engagement. Contact center leverages advanced automation and real-time analytics.'
+    }
+  },
+  {
+    id: 'technology', name: 'Technology', weight: 0.12,
+    levels: {
+      foundational: 'Fragmented with multiple vendors duplicating functions. Slow adoption of emerging digital technologies. No utilization of cloud-based platforms. Lack of connectivity among applications.',
+      developing: 'Legacy applications remain fragmented; new applications being consolidated. Early adoption of select emerging technologies. Cloud-based technology utilized for certain tactics. Some connectivity across assets, still siloed.',
+      maturing: 'Basic technology rationalization achieved at enterprise level. Scalable adoption of emerging digital capabilities. Mobile-first and cloud-first approach adopted. Seamless connectivity within owned assets.',
+      pioneering: 'Advanced technology rationalization with ongoing enterprise-wide efforts. Enterprise rapidly operationalizes and scales emerging technologies. Integration of cloud, mobile apps, and voice recognition. Connectivity across internal and external open platforms.'
+    }
+  },
+  {
+    id: 'data', name: 'Data', weight: 0.12,
+    levels: {
+      foundational: 'Data management is informal and inconsistent. Data is frequently siloed with limited integration. Decision-making relies on individual interpretations rather than data-driven insights. Lacks strategic approach to governance.',
+      developing: 'Data management and quality practices are partially defined. Fragmented efforts to centralize data storage. Basic analytics and reporting enable more systematic data use.',
+      maturing: 'Organization actively oversees data quality, security, and compliance. Data integration across systems provides holistic view. Advanced analytics and visualization tools generate insights. Integrated data enables cross-functional intelligence.',
+      pioneering: 'Data is a strategic asset with prioritized data-driven decision-making. Analytics integrated into core business processes. Continuous improvement leverages data for innovation. Real-world evidence and scientific insights drive predictive decision-making.'
+    }
+  },
+  {
+    id: 'process', name: 'Process & Operations', weight: 0.08,
+    levels: {
+      foundational: 'Lack of standardized and documented business processes. No agile methodologies; processes remain manual and static. Digitization of processes is not typically planned. No defined support team. Maintenance is ad hoc.',
+      developing: 'Partial process standards established. Pilot agile initiatives and digitally enabled workflows. Portfolio-level automation initiatives with defined targets. Project team members managing business operations.',
+      maturing: 'Established process standards with a common lexicon. Agile delivery models applied in key operational areas. Organizational-level automation portfolio. Dedicated business operations team with defined roles. Structured application maintenance.',
+      pioneering: 'End-to-end cross-channel activities governed by process standards. Product-based operating model with agile squads. Automated processes adapt to business demands. CI/CD pipelines automate testing and deployment.'
+    }
+  },
+  {
+    id: 'governance', name: 'Governance & Change Management', weight: 0.06,
+    levels: {
+      foundational: 'No established governance process for digital initiatives. Informal and inconsistent change management; changes are reactive and crisis-driven. No structured change management processes. Limited regulatory and compliance consideration.',
+      developing: 'Managed or ad hoc governance process in place. Established basic change management processes. Change initiatives partially planned and documented. Basic governance controls for compliant digital operations.',
+      maturing: 'Established governance mechanism with KPIs to track digital strategy progress. Proactively identifying potential changes. Change governance structures actively guide prioritization. Digital governance aligned with regulatory, medical, privacy, and compliance requirements.',
+      pioneering: 'Enterprise-wide governance boosts productivity and efficacy. Integrated change management with strategic planning. Change capabilities are a core organizational competency. Compliance, auditability, and regulatory adaptability embedded enterprise-wide.'
+    }
+  }
+];
+
+const AI_DIMS = [
+  {
+    id: 'ai_strategy', name: 'AI Strategy & Leadership', weight: 0.15,
+    levels: {
+      foundational: 'No formal AI strategy or roadmap. AI initiatives are exploratory and disconnected from business priorities. Leadership awareness of AI capabilities is limited. No dedicated funding, governance, or AI partnerships.',
+      developing: 'Initial AI strategic priorities identified and aligned to business objectives. Leadership recognizes AI potential but sponsorship is inconsistent. Budget allocated for pilot initiatives. Initial external collaborations or vendor engagements established.',
+      maturing: 'Defined AI roadmap aligned to business, medical, and digital priorities. Leadership actively sponsors AI initiatives with measurable KPIs. Dedicated funding and governance structures support AI scaling. Strategic partnerships established for AI innovation.',
+      pioneering: 'AI strategy fully embedded into enterprise and medical affairs strategy. Leadership drives AI-enabled transformation and operational intelligence. AI investments continuously optimized using value realization metrics. Mature ecosystem partnerships across vendors, academia, and startups.'
+    }
+  },
+  {
+    id: 'ai_data', name: 'AI Data & Knowledge Readiness', weight: 0.20,
+    levels: {
+      foundational: 'Data is siloed, inconsistent, and not AI-ready. Limited governance for structured or unstructured data. Scientific and medical knowledge assets are fragmented. Data assets not structured for AI consumption.',
+      developing: 'Initial efforts underway to improve AI-ready data quality and accessibility. Partial integration of structured and unstructured data sources. Metadata and indexing approaches emerging. Initial centralized repositories or insight platforms emerging.',
+      maturing: 'High-quality integrated datasets available for AI and advanced analytics. AI-ready pipelines established across data sources. Enterprise knowledge repositories support AI discovery and contextual insights. Data governance and stewardship practices standardized.',
+      pioneering: 'Unified enterprise-wide semantic and AI-ready data ecosystem established. Real-time pipelines continuously support AI learning. Advanced governance enables scalable and compliant AI deployment. Knowledge ecosystems drive competitive differentiation and scientific intelligence.'
+    }
+  },
+  {
+    id: 'ai_governance', name: 'Responsible AI & Governance', weight: 0.15,
+    levels: {
+      foundational: 'No formal AI governance or responsible AI framework. No defined validation, explainability, or compliance processes. AI usage occurs without oversight or accountability. Risks related to bias, compliance, or medical accuracy are unmanaged.',
+      developing: 'Initial AI governance guidelines and review mechanisms established. Limited validation and human oversight applied inconsistently. Early discussions around AI ethics, explainability, and compliance. Risk management largely reactive.',
+      maturing: 'Defined Responsible AI framework with governance policies and controls. Model validation, explainability, and compliance processes operationalized. Human-in-the-loop governance for critical workflows. AI risks proactively monitored and mitigated.',
+      pioneering: 'Enterprise-wide Responsible AI governance embedded into operational processes. Continuous monitoring for explainability, fairness, compliance, and medical risk management. Responsible AI principles integrated into enterprise governance and culture. Aligned with global regulatory expectations.'
+    }
+  },
+  {
+    id: 'ai_workforce', name: 'AI Workforce Enablement', weight: 0.10,
+    levels: {
+      foundational: 'No formal AI literacy or capability-building programs. Limited awareness of AI capabilities and implications. No defined AI-related roles or workforce planning. Employees hesitant or resistant toward AI adoption.',
+      developing: 'Foundational AI awareness and training programs introduced. Adoption of AI tools inconsistent across teams. Dependence on a limited number of skilled individuals. Initial training for responsible AI usage and prompt engineering.',
+      maturing: 'Structured role-based AI learning pathways established. AI increasingly integrated into day-to-day workflows. Defined AI-related capability frameworks and workforce development pathways. Measurable improvements in productivity and enablement observed.',
+      pioneering: 'Enterprise-wide AI fluency embedded across leadership and operational teams. Human-AI collaboration models optimized across workflows. Continuous upskilling aligned with evolving AI needs. Continuous enterprise AI learning ecosystem with certifications and governance training.'
+    }
+  },
+  {
+    id: 'ai_operating', name: 'AI Operating Model & Scaling', weight: 0.10,
+    levels: {
+      foundational: 'AI tools operate independently with minimal integration. No defined AI operating model or orchestration layer. AI outputs disconnected from operational decision-making. No GCC or centralized teams to support AI experimentation.',
+      developing: 'AI integrated into isolated workflows and operational pilots. Initial AI-assisted processes introduced. Human oversight inconsistently applied. GCCs or centralized teams support isolated AI experimentation.',
+      maturing: 'AI integrated into key workflows, platforms, and operational processes. Defined human-AI interaction and governance models established. AI supports scalability, efficiency, and decision support. GCCs support scalable AI operations and capability enablement.',
+      pioneering: 'AI-enabled intelligent operations embedded enterprise-wide. Human-AI collaboration optimized for adaptive decision-making. AI systems continuously learn, adapt, and improve workflows. GCCs operate as enterprise AI innovation hubs driving reusable platforms.'
+    }
+  },
+  {
+    id: 'ai_architecture', name: 'AI Architecture & Orchestration', weight: 0.10,
+    levels: {
+      foundational: 'AI solutions rely on isolated tools and point integrations. No orchestration or contextual coordination frameworks. AI capabilities depend on single-model or vendor-specific implementations. Limited interoperability between AI services and enterprise systems.',
+      developing: 'Initial orchestration frameworks and integration patterns are emerging. AI services integrate with selected enterprise platforms. Early exploration of multi-model strategies and contextual AI architectures. Reusable integration approaches beginning to develop.',
+      maturing: 'Reusable orchestration frameworks support multiple AI workflows. Standardized APIs, connectors, and integration services established. Multiple AI models and platforms leveraged based on requirements. Context-aware AI architectures support scalable deployment.',
+      pioneering: 'Enterprise-wide orchestration ecosystem enables adaptive AI coordination. Composable AI architecture supports rapid deployment and interoperability. Dynamic routing across LLMs and domain-specific models optimized by cost, risk, and performance.'
+    }
+  },
+  {
+    id: 'ai_usecase', name: 'AI Use Case Adoption', weight: 0.10,
+    levels: {
+      foundational: 'Isolated AI pilots only. No repeatable use cases. Limited production deployment.',
+      developing: 'Multiple AI pilots across functions. Early production deployment. Use case inventory exists.',
+      maturing: 'AI deployed across multiple business functions. Reusable implementation patterns. Standardized deployment methodology.',
+      pioneering: 'AI systematically embedded across enterprise workflows. Continuous use case expansion. AI-first business processes.'
+    }
+  },
+  {
+    id: 'ai_value', name: 'AI Value Realization', weight: 0.10,
+    levels: {
+      foundational: 'No formal measurement of AI outcomes. Success measured by pilot completion rather than business value. No baseline metrics established. AI benefits are anecdotal.',
+      developing: 'Initial productivity and efficiency metrics tracked. Selected AI initiatives have defined success measures. Benefits measured inconsistently across functions. Limited reporting of realized value.',
+      maturing: 'Standardized AI value measurement framework established. Business, operational, and user adoption KPIs tracked. AI investments evaluated against measurable outcomes. Value realization informs prioritization decisions.',
+      pioneering: 'AI value realization embedded into portfolio management. Continuous optimization based on outcome measurement. Enterprise dashboards track realized and projected value. AI investments dynamically adjusted based on business impact.'
+    }
+  }
+];
+
+const USE_CASES = [
+  'Content Generation', 'Modular Content Creation', 'Medical Information',
+  'Knowledge Discovery', 'Insight Generation', 'Literature Review',
+  'Omnichannel Activation', 'Email Personalization', 'Field Medical Support',
+  'RWE Analysis', 'Agentic Workflows', 'Scientific Intelligence',
+  'Agentic Research Assistants', 'Agentic Content Creation',
+  'Agentic Medical Information Support', 'Agentic Workflow Automation'
+];
+
+const UC_STATUSES = [
+  { key: 'ns', label: 'Not Started', score: 0, cls: 'col-ns' },
+  { key: 'pilot', label: 'Pilot', score: 1, cls: 'col-pilot' },
+  { key: 'prod', label: 'Production', score: 2, cls: 'col-prod' },
+  { key: 'scaled', label: 'Scaled', score: 3, cls: 'col-scaled' },
+  { key: 'opt', label: 'Optimized', score: 4, cls: 'col-opt' }
+];
+
+// ===================== STATE =====================
+const state = { digital: {}, ai: {}, usecases: {} };
+
+// ===================== RENDER =====================
+
+function renderDimCard(dim, namespace, container) {
+  const card = document.createElement('div');
+  card.className = 'dim-card';
+  card.id = `card-${dim.id}`;
+
+  const levels = ['foundational', 'developing', 'maturing', 'pioneering'];
+  const levelColors = ['#dc2626', '#d97706', '#0ea5e9', '#7c3aed'];
+  const levelScores = ['Score: 1', 'Score: 2', 'Score: 3', 'Score: 4'];
+  const levelEmoji = ['🔴', '🟡', '🔵', '🟣'];
+
+  card.innerHTML = `
+    <div class="dim-header" onclick="toggleCard('${dim.id}')">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="dim-title">${dim.name}</div>
+        <div class="dim-weight">Weight: ${Math.round(dim.weight * 100)}%</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="dim-score-preview" id="preview-${dim.id}" style="display:none;"></div>
+        <div class="toggle-icon" id="toggle-${dim.id}">▾</div>
+      </div>
+    </div>
+    <div class="dim-body" id="body-${dim.id}" style="display:none;">
+      <div class="maturity-selector">
+        ${levels.map((lvl, i) => `
+          <div class="mat-option ${lvl}">
+            <input type="radio" name="${namespace}-${dim.id}" id="${namespace}-${dim.id}-${lvl}" value="${i+1}"
+              onchange="handleScore('${namespace}', '${dim.id}', ${i+1}, '${lvl}')">
+            <label class="mat-label" for="${namespace}-${dim.id}-${lvl}">
+              <div class="mat-level">${levelEmoji[i]} ${lvl.charAt(0).toUpperCase() + lvl.slice(1)}</div>
+              <div class="mat-score">${levelScores[i]}</div>
+              <div class="mat-desc">${dim.levels[lvl]}</div>
+            </label>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  container.appendChild(card);
+}
+
+function toggleCard(id) {
+  const body = document.getElementById(`body-${id}`);
+  const icon = document.getElementById(`toggle-${id}`);
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'block';
+  icon.classList.toggle('open', !isOpen);
+}
+
+function renderUseCases() {
+  const container = document.getElementById('use-case-rows');
+  USE_CASES.forEach((uc, idx) => {
+    const row = document.createElement('div');
+    row.className = 'uc-row';
+    row.innerHTML = `
+      <div class="uc-name">${uc}</div>
+      ${UC_STATUSES.map(st => `
+        <div class="uc-status-cell">
+          <div class="uc-radio-wrap ${st.cls}">
+            <input type="radio" name="uc-${idx}" id="uc-${idx}-${st.key}" value="${st.score}"
+              onchange="handleUC(${idx}, ${st.score})">
+            <label class="uc-dot" for="uc-${idx}-${st.key}" title="${st.label}">✓</label>
+          </div>
+        </div>
+      `).join('')}
+    `;
+    container.appendChild(row);
+  });
+}
+
+function handleScore(namespace, id, score, level) {
+  if (namespace === 'dig') {
+    state.digital[id] = { score, level };
+  } else {
+    state.ai[id] = { score, level };
+  }
+  updatePreview(id, score, level);
+  updateProgressCounts();
+}
+
+function handleUC(idx, score) {
+  state.usecases[idx] = score;
+  updateProgressCounts();
+}
+
+function updatePreview(id, score, level) {
+  const prev = document.getElementById(`preview-${id}`);
+  if (!prev) return;
+  const colors = { foundational: '#dc2626', developing: '#d97706', maturing: '#0ea5e9', pioneering: '#7c3aed' };
+  const bgs = { foundational: '#fef2f2', developing: '#fffbeb', maturing: '#f0f9ff', pioneering: '#f5f3ff' };
+  prev.style.display = 'block';
+  prev.style.color = colors[level];
+  prev.style.background = bgs[level];
+  prev.textContent = level.charAt(0).toUpperCase() + level.slice(1);
+}
+
+function updateProgressCounts() {
+  const digCount = Object.keys(state.digital).length;
+  const aiCount = Object.keys(state.ai).length;
+  const ucCount = Object.keys(state.usecases).length;
+  const digEl = document.getElementById('dig-progress');
+  const aiEl = document.getElementById('ai-progress');
+  const ucEl = document.getElementById('uc-progress');
+  if (digEl) { digEl.innerHTML = `<span>${digCount}</span> / 10 rated`; if (digCount === 10) digEl.querySelector('span').style.color = 'var(--success)'; }
+  if (aiEl) { aiEl.innerHTML = `<span>${aiCount}</span> / 8 rated`; if (aiCount === 8) aiEl.querySelector('span').style.color = 'var(--success)'; }
+  if (ucEl) { ucEl.innerHTML = `<span>${ucCount}</span> / 16 rated`; if (ucCount === 16) ucEl.querySelector('span').style.color = 'var(--success)'; }
+}
+
+// ===================== NAVIGATION =====================
+
+let radarChart = null;
+
+function goToStep(n) {
+  document.querySelectorAll('.section-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(`step${n}`).classList.add('active');
+  updateStepIndicators(n);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateStepIndicators(current) {
+  for (let i = 1; i <= 4; i++) {
+    const circle = document.getElementById(`sc${i}`);
+    const label = document.getElementById(`sl${i}`);
+    circle.classList.remove('active', 'done');
+    label.classList.remove('active');
+    if (i < current) { circle.classList.add('done'); circle.textContent = '✓'; }
+    else if (i === current) { circle.classList.add('active'); circle.textContent = i; label.classList.add('active'); }
+    else { circle.textContent = i; }
+  }
+  for (let i = 1; i <= 3; i++) {
+    const conn = document.getElementById(`conn${i}`);
+    conn.classList.toggle('done', i < current);
+  }
+}
+
+// ===================== SCORING =====================
+
+function calcMaturityLabel(score) {
+  // score is 0-1 normalized
+  if (score < 0.25) return { label: 'Foundational', cls: 'foundational' };
+  if (score < 0.5) return { label: 'Developing', cls: 'developing' };
+  if (score < 0.75) return { label: 'Maturing', cls: 'maturing' };
+  return { label: 'Pioneering', cls: 'pioneering' };
+}
+
+function calcDigitalScore() {
+  let total = 0;
+  DIGITAL_DIMS.forEach(d => {
+    const s = state.digital[d.id];
+    if (s) total += (s.score / 4) * d.weight;
+    // if not scored, treat as 0 contribution
+  });
+  return total;
+}
+
+function calcAICapabilityScore() {
+  let total = 0;
+  AI_DIMS.forEach(d => {
+    const s = state.ai[d.id];
+    if (s) total += (s.score / 4) * d.weight;
+  });
+  return total;
+}
+
+function calcAIUseCaseScore() {
+  if (Object.keys(state.usecases).length === 0) return 0;
+  let total = 0;
+  for (let i = 0; i < USE_CASES.length; i++) {
+    total += (state.usecases[i] || 0);
+  }
+  return total / (USE_CASES.length * 4);
+}
+
+// ===================== RESULTS =====================
+
+function showResults() {
+  goToStep(4);
+
+  const digitalScore = calcDigitalScore();
+  const aiCapScore = calcAICapabilityScore();
+  const aiUCScore = calcAIUseCaseScore();
+  const aiMaturity = aiCapScore * 0.7 + aiUCScore * 0.3;
+  const enterpriseScore = digitalScore * 0.6 + aiMaturity * 0.4;
+
+  const digLabel = calcMaturityLabel(digitalScore);
+  const aiCapLabel = calcMaturityLabel(aiCapScore);
+  const aiUCLabel = calcMaturityLabel(aiUCScore);
+  const aiMatLabel = calcMaturityLabel(aiMaturity);
+  const entLabel = calcMaturityLabel(enterpriseScore);
+
+  function pct(v) { return Math.round(v * 100); }
+
+  // Build dimension bars for digital
+  const digitalBars = DIGITAL_DIMS.map(d => {
+    const s = state.digital[d.id];
+    const norm = s ? s.score / 4 : 0;
+    const ml = calcMaturityLabel(norm);
+    const barColors = { foundational: '#dc2626', developing: '#d97706', maturing: '#0ea5e9', pioneering: '#7c3aed' };
+    return `
+      <div class="dim-bar-row">
+        <div class="dim-bar-label" title="${d.name}">${d.name}</div>
+        <div class="dim-bar-track"><div class="dim-bar-fill" style="width:${pct(norm)}%;background:${barColors[ml.cls]};"></div></div>
+        <div class="dim-bar-val" style="color:${barColors[ml.cls]};">${pct(norm)}%</div>
+      </div>
+    `;
+  }).join('');
+
+  const aiBars = AI_DIMS.map(d => {
+    const s = state.ai[d.id];
+    const norm = s ? s.score / 4 : 0;
+    const ml = calcMaturityLabel(norm);
+    const barColors = { foundational: '#dc2626', developing: '#d97706', maturing: '#0ea5e9', pioneering: '#7c3aed' };
+    return `
+      <div class="dim-bar-row">
+        <div class="dim-bar-label" title="${d.name}">${d.name}</div>
+        <div class="dim-bar-track"><div class="dim-bar-fill" style="width:${pct(norm)}%;background:${barColors[ml.cls]};"></div></div>
+        <div class="dim-bar-val" style="color:${barColors[ml.cls]};">${pct(norm)}%</div>
+      </div>
+    `;
+  }).join('');
+
+  const ucStatusLabels = ['Not Started', 'Pilot', 'Production', 'Scaled', 'Optimized'];
+  const ucClasses = ['st-not-started', 'st-pilot', 'st-production', 'st-scaled', 'st-optimized'];
+  const ucRows = USE_CASES.map((uc, i) => {
+    const sc = state.usecases[i] || 0;
+    return `<div class="uc-result-row">
+      <span>${uc}</span>
+      <span class="uc-result-status ${ucClasses[sc]}">${ucStatusLabels[sc]}</span>
+    </div>`;
+  }).join('');
+
+  // Radar data
+  const radarLabels = DIGITAL_DIMS.map(d => d.name.split(' ').slice(0,2).join(' '));
+  const radarData = DIGITAL_DIMS.map(d => {
+    const s = state.digital[d.id];
+    return s ? Math.round(s.score / 4 * 100) : 0;
+  });
+  const aiRadarLabels = AI_DIMS.map(d => d.name.replace('AI ', '').split(' ').slice(0,2).join(' '));
+  const aiRadarData = AI_DIMS.map(d => {
+    const s = state.ai[d.id];
+    return s ? Math.round(s.score / 4 * 100) : 0;
+  });
+
+  const entColor = { foundational: '#dc2626', developing: '#d97706', maturing: '#0ea5e9', pioneering: '#7c3aed' }[entLabel.cls];
+
+  document.getElementById('results-content').innerHTML = `
+    <div class="section-header">
+      <div class="section-badge" style="background:linear-gradient(135deg,${entColor},${entColor}cc);">Assessment Results</div>
+      <h2>Enterprise AI &amp; Digital Maturity</h2>
+      <p>Your combined maturity score based on Digital Foundation (60%) and AI Maturity (40%)</p>
+    </div>
+
+    <!-- HERO -->
+    <div class="score-hero">
+      <div class="big-score">${pct(enterpriseScore)}%</div>
+      <div class="big-label">${entLabel.label}</div>
+      <div class="big-sub">Enterprise Digital &amp; AI Maturity Score</div>
+      <div class="score-hero-grid">
+        <div class="score-hero-item">
+          <div class="sh-val">${pct(digitalScore)}%</div>
+          <div class="sh-mat">${digLabel.label}</div>
+          <div class="sh-label">Digital Foundation<br><small style="opacity:0.7">Weight: 60%</small></div>
+        </div>
+        <div class="score-hero-divider"></div>
+        <div class="score-hero-item">
+          <div class="sh-val">${pct(aiMaturity)}%</div>
+          <div class="sh-mat">${aiMatLabel.label}</div>
+          <div class="sh-label">AI Maturity<br><small style="opacity:0.7">Weight: 40%</small></div>
+        </div>
+        <div class="score-hero-divider"></div>
+        <div class="score-hero-item">
+          <div class="sh-val">${pct(aiUCScore)}%</div>
+          <div class="sh-mat">${aiUCLabel.label}</div>
+          <div class="sh-label">Use Case Coverage<br><small style="opacity:0.7">Part of AI: 30%</small></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCORE BREAKDOWN TABLE -->
+    <div class="result-card" style="margin-bottom:20px;">
+      <h3><span class="card-icon" style="background:#f0f9ff;">📊</span> Score Summary</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border);">
+            <th style="text-align:left;padding:8px 4px;color:var(--muted);font-weight:600;">Area</th>
+            <th style="text-align:center;padding:8px 4px;color:var(--muted);font-weight:600;">Score</th>
+            <th style="text-align:center;padding:8px 4px;color:var(--muted);font-weight:600;">Maturity</th>
+            <th style="text-align:center;padding:8px 4px;color:var(--muted);font-weight:600;">Weight</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:10px 4px;font-weight:600;">Digital Foundation</td>
+            <td style="text-align:center;padding:10px 4px;font-weight:700;">${pct(digitalScore)}%</td>
+            <td style="text-align:center;padding:10px 4px;"><span class="mat-tag ${digLabel.cls}">${digLabel.label}</span></td>
+            <td style="text-align:center;padding:10px 4px;color:var(--muted);">60%</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:10px 4px;font-weight:600;">AI Capability</td>
+            <td style="text-align:center;padding:10px 4px;font-weight:700;">${pct(aiCapScore)}%</td>
+            <td style="text-align:center;padding:10px 4px;"><span class="mat-tag ${aiCapLabel.cls}">${aiCapLabel.label}</span></td>
+            <td style="text-align:center;padding:10px 4px;color:var(--muted);">28% (70% of AI)</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:10px 4px;font-weight:600;">AI Use Case Coverage</td>
+            <td style="text-align:center;padding:10px 4px;font-weight:700;">${pct(aiUCScore)}%</td>
+            <td style="text-align:center;padding:10px 4px;"><span class="mat-tag ${aiUCLabel.cls}">${aiUCLabel.label}</span></td>
+            <td style="text-align:center;padding:10px 4px;color:var(--muted);">12% (30% of AI)</td>
+          </tr>
+          <tr style="border-bottom:2px solid var(--border);">
+            <td style="padding:10px 4px;font-weight:600;">Overall AI Maturity</td>
+            <td style="text-align:center;padding:10px 4px;font-weight:700;">${pct(aiMaturity)}%</td>
+            <td style="text-align:center;padding:10px 4px;"><span class="mat-tag ${aiMatLabel.cls}">${aiMatLabel.label}</span></td>
+            <td style="text-align:center;padding:10px 4px;color:var(--muted);">40%</td>
+          </tr>
+          <tr style="background:linear-gradient(135deg,#f8faff,#f0f9ff);">
+            <td style="padding:12px 4px;font-weight:800;font-size:0.95rem;">Enterprise Digital &amp; AI Maturity</td>
+            <td style="text-align:center;padding:12px 4px;font-weight:800;font-size:1rem;">${pct(enterpriseScore)}%</td>
+            <td style="text-align:center;padding:12px 4px;"><span class="mat-tag ${entLabel.cls}">${entLabel.label}</span></td>
+            <td style="text-align:center;padding:12px 4px;color:var(--muted);">100%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="results-grid">
+      <div class="result-card">
+        <h3><span class="card-icon" style="background:#f0f9ff;">🏢</span> Digital Foundation Breakdown</h3>
+        ${digitalBars}
+      </div>
+      <div class="result-card">
+        <h3><span class="card-icon" style="background:#f5f3ff;">🤖</span> AI Enablement Breakdown</h3>
+        ${aiBars}
+      </div>
+      <div class="result-card radar-card">
+        <h3><span class="card-icon" style="background:#ecfdf5;">📡</span> Maturity Radar</h3>
+        <div class="chart-wrap">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+      <div class="result-card">
+        <h3><span class="card-icon" style="background:#fffbeb;">🎯</span> AI Use Case Status</h3>
+        ${ucRows}
+      </div>
+    </div>
+  `;
+
+  // Draw radar chart
+  setTimeout(() => {
+    const ctx = document.getElementById('radarChart');
+    if (!ctx) return;
+    if (radarChart) { radarChart.destroy(); radarChart = null; }
+    radarChart = new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels: [...radarLabels, ...aiRadarLabels],
+        datasets: [
+          {
+            label: 'Digital Foundation',
+            data: [...radarData, ...new Array(aiRadarLabels.length).fill(null)],
+            borderColor: '#2a5298',
+            backgroundColor: 'rgba(42,82,152,0.12)',
+            pointBackgroundColor: '#2a5298',
+            borderWidth: 2,
+            pointRadius: 4,
+          },
+          {
+            label: 'AI Enablement',
+            data: [...new Array(radarLabels.length).fill(null), ...aiRadarData],
+            borderColor: '#7c3aed',
+            backgroundColor: 'rgba(124,58,237,0.12)',
+            pointBackgroundColor: '#7c3aed',
+            borderWidth: 2,
+            pointRadius: 4,
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+          r: {
+            min: 0, max: 100,
+            ticks: { stepSize: 25, font: { size: 10 }, color: '#94a3b8' },
+            pointLabels: { font: { size: 10 }, color: '#475569' },
+            grid: { color: 'rgba(0,0,0,0.06)' },
+            angleLines: { color: 'rgba(0,0,0,0.06)' }
+          }
+        },
+        plugins: {
+          legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 16, usePointStyle: true } },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}%` } }
+        }
+      }
+    });
+  }, 100);
+}
+
+function restartAssessment() {
+  if (!confirm('Start a new assessment? Your current scores will be cleared.')) return;
+  state.digital = {}; state.ai = {}; state.usecases = {};
+  document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+  document.querySelectorAll('.dim-score-preview').forEach(p => p.style.display = 'none');
+  if (radarChart) { radarChart.destroy(); radarChart = null; }
+  updateProgressCounts();
+  goToStep(1);
+}
+
+// ===================== INIT =====================
+
+(function init() {
+  const digContainer = document.getElementById('digital-dims');
+  DIGITAL_DIMS.forEach(d => renderDimCard(d, 'dig', digContainer));
+
+  const aiContainer = document.getElementById('ai-dims');
+  AI_DIMS.forEach(d => renderDimCard(d, 'ai', aiContainer));
+
+  renderUseCases();
+  updateProgressCounts();
+
+  // Auto-open first card in each section
+  toggleCard(DIGITAL_DIMS[0].id);
+  toggleCard(AI_DIMS[0].id);
+})();
+</script>
+</body>
+</html>
